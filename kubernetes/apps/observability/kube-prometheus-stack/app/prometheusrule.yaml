@@ -38,6 +38,98 @@ spec:
               Only {{ $value | humanize1024 }}B free on the NFS media library.
               SABnzbd will start failing imports once it cannot unpack.
 
+    - name: homelab-hardware
+      rules:
+        # Hardware temperature for the two bare-metal Proxmox hosts, scraped
+        # by the `proxmox-hosts` ScrapeConfig. Nothing in the chart's default
+        # rules covers this: every upstream node rule targets the kubelet's
+        # view, which is a guest and reports no hwmon sensors at all. A host
+        # cooling fault is therefore invisible to the rest of this stack —
+        # the guest keeps reporting healthy CPU and memory while the silicon
+        # underneath it throttles.
+        #
+        # `max by (instance)` over the whole chip rather than a named sensor:
+        # `platform_coretemp_0` exposes the package as `temp1` and one sensor
+        # per core under opaque `tempN` labels whose numbering differs per
+        # CPU, so picking a sensor by name does not port between the two
+        # hosts. The hottest reading on the package is the one that matters
+        # regardless of which core produced it.
+        - alert: NodeCPUTemperatureHigh
+          expr: |
+            max by (instance) (node_hwmon_temp_celsius{chip="platform_coretemp_0"}) > 90
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: CPU running hot on {{ $labels.instance }}
+            description: >-
+              Hottest core has held {{ $value | humanize }}°C for 30 minutes.
+              Sustained temperatures here mean the cooler is no longer keeping
+              up with the workload — check fan and heatsink before the silicon
+              starts throttling.
+        # Intel's Tjmax on both of these CPUs is 100°C, exposed as
+        # `node_hwmon_temp_crit_celsius`. At 97°C the package is within
+        # clock-throttling range, so this is "already losing performance",
+        # not "approaching a limit".
+        - alert: NodeCPUTemperatureCritical
+          expr: |
+            max by (instance) (node_hwmon_temp_celsius{chip="platform_coretemp_0"}) > 97
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: CPU at thermal limit on {{ $labels.instance }}
+            description: >-
+              Hottest core has held {{ $value | humanize }}°C for 10 minutes,
+              at or just under the 100°C critical threshold. The CPU is
+              throttling and the host is running on degraded cooling.
+        # The direct evidence of throttling, independent of any threshold
+        # chosen above: the kernel increments this counter each time a core
+        # is clocked down for thermal reasons. It ticks a couple of times a
+        # minute across all cores on an idle, healthy host, so a sustained
+        # per-core rate above 1/s is roughly thirty times the floor and not
+        # explainable as ordinary turbo management.
+        - alert: NodeCPUThermalThrottling
+          expr: |
+            max by (instance) (rate(node_cpu_core_throttles_total[15m])) > 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: CPU is thermally throttling on {{ $labels.instance }}
+            description: >-
+              A core is being clocked down {{ $value | humanize }} times per
+              second. Work is being slowed to keep the package under Tjmax.
+        # The NVMe exposes a composite sensor plus per-area sensors, and
+        # reports its own shutdown threshold via
+        # `node_hwmon_temp_crit_celsius` (87.85°C on these drives). Warning
+        # well below that because an NVMe loses endurance long before it
+        # trips, and because on a small chassis a rising drive temperature is
+        # usually the same lost airflow the CPU rules above are reacting to.
+        - alert: NodeDriveTemperatureHigh
+          expr: |
+            max by (instance) (node_hwmon_temp_celsius{chip=~"nvme.*"}) > 75
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: NVMe running hot on {{ $labels.instance }}
+            description: >-
+              Hottest NVMe sensor has held {{ $value | humanize }}°C for 30
+              minutes. All cluster state lives on this drive.
+        - alert: NodeDriveTemperatureCritical
+          expr: |
+            max by (instance) (node_hwmon_temp_celsius{chip=~"nvme.*"}) > 84
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: NVMe near thermal shutdown on {{ $labels.instance }}
+            description: >-
+              Hottest NVMe sensor is at {{ $value | humanize }}°C, approaching
+              the drive's own critical threshold. The controller will throttle
+              and ultimately shut down to protect itself.
+
     - name: homelab-gitops
       rules:
         # Companion to relying more on Renovate automerge: Flate (CI) only
