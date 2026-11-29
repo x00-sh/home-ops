@@ -23,7 +23,11 @@ resources:
   - ./bazarr/authentik/ks.yaml
   - ./prowlarr/ks.yaml
   - ./prowlarr/authentik/ks.yaml
-  - ./byparr/ks.yaml
   - ./configarr/ks.yaml
-  - ./qbittorrent/ks.yaml
+  # byparr/ and qbittorrent/ are kept in the tree but not deployed: their
+  # Flux Kustomizations are absent from this list, so prune removes their
+  # workloads. The qbittorrent-config PVC (media-volume) and its Volsync
+  # backup stay, so listing ./byparr/ks.yaml and ./qbittorrent/ks.yaml here
+  # again restores both with their state. qbittorrent/authentik stays
+  # deployed because authentik-worker mounts its ConfigMap by name.
   - ./qbittorrent/authentik/ks.yaml
