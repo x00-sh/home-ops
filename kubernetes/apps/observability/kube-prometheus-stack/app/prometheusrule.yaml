@@ -83,6 +83,25 @@ spec:
               Hottest core has held {{ $value | humanize }}°C for 10 minutes,
               at or just under the 100°C critical threshold. The CPU is
               throttling and the host is running on degraded cooling.
+        # A fast trip for an abrupt loss of cooling, which the two sustained
+        # rules above are the wrong shape to catch. A stopped fan takes a
+        # 28W part in a sealed chassis from its normal operating range to
+        # throttling in a handful of minutes, so a 30-minute window is
+        # outrun by the event it is meant to report. The threshold sits far
+        # enough above the loaded range that ordinary work does not reach
+        # it, which is what allows the short window to stay quiet.
+        - alert: NodeCPUCoolingFailure
+          expr: |
+            max by (instance) (node_hwmon_temp_celsius{chip="platform_coretemp_0"}) > 85
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: Possible cooling failure on {{ $labels.instance }}
+            description: >-
+              Hottest core jumped to {{ $value | humanize }}°C and held for 5
+              minutes. Check that the fan is still spinning — this is the
+              shape of a stopped fan rather than a heavy workload.
         # The direct evidence of throttling, independent of any threshold
         # chosen above: the kernel increments this counter each time a core
         # is clocked down for thermal reasons. It ticks a couple of times a
