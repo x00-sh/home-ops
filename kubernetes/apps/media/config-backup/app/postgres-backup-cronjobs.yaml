@@ -20,6 +20,15 @@
 # NOTE ON $$ BELOW: this Kustomization runs Flux postBuild substitution,
 # which expands ${VAR} and $VAR. Shell variables must therefore be written
 # $$var so that substitution leaves a single $ behind for bash.
+#
+# startingDeadlineSeconds bounds catch-up. Without it, a slot missed while
+# the cluster is down stays runnable indefinitely and starts the moment the
+# controller comes back, however stale — so an overnight outage fires every
+# missed nightly dump at once, seconds into boot. backoffLimit has to be
+# large enough to outlast a cold start for the same reason: a run that does
+# fire during boot finds CNPG still starting, and 2 attempts gives up in
+# under 30s while 6 spans roughly ten minutes of exponential backoff, by
+# which time the database is serving.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -27,12 +36,13 @@ metadata:
 spec:
   schedule: "10 3 * * *"
   timeZone: Etc/UTC
+  startingDeadlineSeconds: 3600
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      backoffLimit: 2
+      backoffLimit: 6
       template:
         spec:
           restartPolicy: OnFailure
@@ -78,12 +88,13 @@ metadata:
 spec:
   schedule: "20 3 * * *"
   timeZone: Etc/UTC
+  startingDeadlineSeconds: 3600
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      backoffLimit: 2
+      backoffLimit: 6
       template:
         spec:
           restartPolicy: OnFailure
@@ -129,12 +140,13 @@ metadata:
 spec:
   schedule: "30 3 * * *"
   timeZone: Etc/UTC
+  startingDeadlineSeconds: 3600
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      backoffLimit: 2
+      backoffLimit: 6
       template:
         spec:
           restartPolicy: OnFailure
@@ -180,12 +192,13 @@ metadata:
 spec:
   schedule: "40 3 * * *"
   timeZone: Etc/UTC
+  startingDeadlineSeconds: 3600
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      backoffLimit: 2
+      backoffLimit: 6
       template:
         spec:
           restartPolicy: OnFailure
@@ -231,12 +244,13 @@ metadata:
 spec:
   schedule: "50 3 * * *"
   timeZone: Etc/UTC
+  startingDeadlineSeconds: 3600
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      backoffLimit: 2
+      backoffLimit: 6
       template:
         spec:
           restartPolicy: OnFailure

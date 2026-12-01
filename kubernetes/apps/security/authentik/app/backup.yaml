@@ -29,12 +29,19 @@ spec:
   # 03:00 UTC — the node has no timezone configured, so UTC is its local time
   schedule: "0 3 * * *"
   timeZone: Etc/UTC
+  # startingDeadlineSeconds bounds catch-up: without it a slot missed while
+  # the cluster is down stays runnable indefinitely and starts the moment the
+  # controller comes back, however stale. backoffLimit has to outlast a cold
+  # start for the same reason — a run that does fire during boot finds its
+  # backing service still starting, and 2 attempts gives up in under 30s
+  # while 6 spans roughly ten minutes of exponential backoff.
+  startingDeadlineSeconds: 3600
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      backoffLimit: 2
+      backoffLimit: 6
       template:
         spec:
           restartPolicy: OnFailure
