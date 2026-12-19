@@ -28,7 +28,7 @@ spec:
           app:
             image:
               repository: ghcr.io/squat/generic-device-plugin
-              tag: 0.2.0
+              tag: 0.3.0
             args:
               # Pinned deliberately. Upstream changed the default domain from
               # squat.ai to devic.es, so leaving this implicit means a future
