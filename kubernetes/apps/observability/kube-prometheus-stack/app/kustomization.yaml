@@ -12,3 +12,4 @@ resources:
   - ./scrapeconfig.yaml
   - ./securitypolicy.yaml
   - ./dashboard-backup-status.yaml
+  - ./dashboard-host-hardware.yaml
