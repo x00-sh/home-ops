@@ -18,7 +18,11 @@
 #
 # The `instance` variable selects between hosts; both are scraped by the
 # same job, and `instance` (the target address) is the only label that
-# distinguishes them.
+# distinguishes them. It defaults to 10.0.0.5, the host running the
+# Kubernetes node — without an explicit default the variable sorts
+# ascending and lands on 10.0.0.2 instead, which is a different machine
+# entirely and reads as "the cluster host is fine" when nobody has looked
+# at the cluster host.
 #
 # Colorblind-safe palette: Okabe & Ito (2008) -
 # https://jfly.uni-koeln.de/color/ - matching dashboard-backup-status.yaml
@@ -74,7 +78,11 @@ data:
             "type": "datasource"
           },
           {
-            "current": {},
+            "current": {
+              "selected": true,
+              "text": "10.0.0.5:9100",
+              "value": "10.0.0.5:9100"
+            },
             "datasource": {
               "type": "prometheus",
               "uid": "$${DS_PROMETHEUS}"
