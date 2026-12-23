@@ -82,29 +82,38 @@ spec:
         # weaker check: it now also proves the SecurityPolicy, the embedded
         # outpost and Authentik itself are all reachable, which the old
         # "app answered 200" check said nothing about. ---
+        #
+        # [STATUS] > 0 pairs with every [STATUS] < 400 below, and is not
+        # redundant. When a request never completes — a hung upstream, a
+        # connection failure, a timeout — Gatus records no status code at
+        # all, and that empty value satisfies "< 400" on its own, so a total
+        # outage scores as a pass and no alert is raised. Requiring a status
+        # above zero forces an actual HTTP response to exist before the
+        # range test means anything. Endpoints pinned to an exact code
+        # ([STATUS] == 200) are already immune and do not need it.
         - name: sonarr
           group: media
           url: https://sonarr.${SECRET_DOMAIN}
           interval: 1m
-          conditions: ["[STATUS] < 400"]
+          conditions: ["[STATUS] > 0", "[STATUS] < 400"]
           alerts: [{ type: ntfy }]
         - name: radarr
           group: media
           url: https://radarr.${SECRET_DOMAIN}
           interval: 1m
-          conditions: ["[STATUS] < 400"]
+          conditions: ["[STATUS] > 0", "[STATUS] < 400"]
           alerts: [{ type: ntfy }]
         - name: bazarr
           group: media
           url: https://bazarr.${SECRET_DOMAIN}
           interval: 1m
-          conditions: ["[STATUS] < 400"]
+          conditions: ["[STATUS] > 0", "[STATUS] < 400"]
           alerts: [{ type: ntfy }]
         - name: sabnzbd
           group: media
           url: https://sabnzbd.${SECRET_DOMAIN}
           interval: 1m
-          conditions: ["[STATUS] < 400"]
+          conditions: ["[STATUS] > 0", "[STATUS] < 400"]
           alerts: [{ type: ntfy }]
         - name: prowlarr
           group: media
@@ -113,7 +122,7 @@ spec:
           # and look healthy.
           url: https://prowlarr.${SECRET_DOMAIN}
           interval: 1m
-          conditions: ["[STATUS] < 400"]
+          conditions: ["[STATUS] > 0", "[STATUS] < 400"]
           alerts: [{ type: ntfy }]
 
         # --- published, so these prove the public path end to end: public DNS
@@ -185,13 +194,13 @@ spec:
           group: observability
           url: https://grafana.${SECRET_DOMAIN}
           interval: 1m
-          conditions: ["[STATUS] < 400"]
+          conditions: ["[STATUS] > 0", "[STATUS] < 400"]
           alerts: [{ type: ntfy }]
         - name: alertmanager
           group: observability
           url: https://alerts.${SECRET_DOMAIN}
           interval: 1m
-          conditions: ["[STATUS] < 400"]
+          conditions: ["[STATUS] > 0", "[STATUS] < 400"]
           alerts: [{ type: ntfy }]
         - name: prometheus
           group: observability
@@ -216,7 +225,7 @@ spec:
           group: observability
           url: https://dash.${SECRET_DOMAIN}
           interval: 1m
-          conditions: ["[STATUS] < 400"]
+          conditions: ["[STATUS] > 0", "[STATUS] < 400"]
           alerts: [{ type: ntfy }]
         - name: vector
           group: observability
@@ -290,7 +299,7 @@ spec:
           interval: 1m
           # No certificate check: through the tunnel this presents Cloudflare's
           # edge certificate, not one we issue.
-          conditions: ["[STATUS] < 400"]
+          conditions: ["[STATUS] > 0", "[STATUS] < 400"]
           alerts: [{ type: ntfy }]
         - name: zigbee2mqtt
           group: home
@@ -299,7 +308,7 @@ spec:
           # unrelated to this.
           url: https://z2m.${SECRET_DOMAIN}
           interval: 1m
-          conditions: ["[STATUS] < 400"]
+          conditions: ["[STATUS] > 0", "[STATUS] < 400"]
           alerts: [{ type: ntfy }]
         - name: zigbee device plugin
           group: home
@@ -415,5 +424,5 @@ spec:
           # outage looks the same from in here.
           url: https://1.1.1.1
           interval: 2m
-          conditions: ["[STATUS] < 400"]
+          conditions: ["[STATUS] > 0", "[STATUS] < 400"]
           alerts: [{ type: ntfy }]
