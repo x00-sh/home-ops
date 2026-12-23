@@ -75,13 +75,19 @@ spec:
         every: [Saturday, Sunday]
 
       endpoints:
-        # --- media, LAN only, via the internal gateway. All five now sit
-        # behind Authentik forward auth (SecurityPolicy ext_authz), so an
-        # unauthenticated check gets a 302 to auth.${SECRET_DOMAIN}, not a 200
-        # from the app itself — [STATUS] < 400 already tolerates that. Not a
-        # weaker check: it now also proves the SecurityPolicy, the embedded
-        # outpost and Authentik itself are all reachable, which the old
-        # "app answered 200" check said nothing about. ---
+        # --- media, LAN only, via the internal gateway. All five sit behind
+        # Authentik forward auth (SecurityPolicy ext_authz), so an
+        # unauthenticated check gets a 302 to auth.${SECRET_DOMAIN} and
+        # follows it to a login page that answers 200 — which is why
+        # [STATUS] < 400 passes here.
+        #
+        # **These checks cannot tell whether the app itself is running.**
+        # The response comes from Authentik, and it comes back 200 whether
+        # the app has zero replicas or a thousand. What they do prove is the
+        # gateway, the SecurityPolicy, the embedded outpost and Authentik —
+        # a real and independent failure domain, just not this one. The
+        # matching "(direct)" endpoints at the end of this list are what
+        # actually watch the apps. ---
         #
         # [STATUS] > 0 pairs with every [STATUS] < 400 below, and is not
         # redundant. When a request never completes — a hung upstream, a
@@ -425,4 +431,68 @@ spec:
           url: https://1.1.1.1
           interval: 2m
           conditions: ["[STATUS] > 0", "[STATUS] < 400"]
+          alerts: [{ type: ntfy }]
+
+        # --- in-cluster liveness, bypassing the gateway entirely ---
+        #
+        # Every check above reaches an app through its public hostname, which
+        # for anything behind the forward-auth SecurityPolicy means the
+        # request is answered by Authentik, not by the app: the 302 leads to
+        # a login page that returns 200 whether or not the app is running at
+        # all. Those checks prove the gateway, SecurityPolicy, outpost and
+        # Authentik are healthy, which is worth knowing and is not what
+        # "is sonarr up" means.
+        #
+        # Gatus runs inside the cluster, so it can address a Service directly
+        # and skip the gateway and auth chain. Keeping both checks is the
+        # point: the public one proves the path a user takes, this one proves
+        # the process is alive, and only together do they distinguish "the
+        # app is down" from "auth is down".
+        - name: sonarr (direct)
+          group: media
+          url: http://sonarr.media.svc.cluster.local:8989/ping
+          interval: 1m
+          conditions: ["[STATUS] == 200"]
+          alerts: [{ type: ntfy }]
+        - name: radarr (direct)
+          group: media
+          url: http://radarr.media.svc.cluster.local:7878/ping
+          interval: 1m
+          conditions: ["[STATUS] == 200"]
+          alerts: [{ type: ntfy }]
+        - name: bazarr (direct)
+          group: media
+          url: http://bazarr.media.svc.cluster.local:6767/ping
+          interval: 1m
+          conditions: ["[STATUS] == 200"]
+          alerts: [{ type: ntfy }]
+        - name: prowlarr (direct)
+          group: media
+          url: http://prowlarr.media.svc.cluster.local:9696/ping
+          interval: 1m
+          conditions: ["[STATUS] == 200"]
+          alerts: [{ type: ntfy }]
+        - name: sabnzbd (direct)
+          group: media
+          # SABnzbd rejects requests whose Host header is not one of its
+          # configured hostnames, so a direct Service call answers 403 rather
+          # than 200 and it has no unauthenticated health path. That is still
+          # a liveness signal — a 403 can only come from SABnzbd itself,
+          # whereas a stopped app yields no status code at all. The range
+          # accepts any client-level answer and fails on 5xx or no response.
+          url: http://sabnzbd.media.svc.cluster.local:8080/
+          interval: 1m
+          conditions: ["[STATUS] > 0", "[STATUS] < 500"]
+          alerts: [{ type: ntfy }]
+        - name: alertmanager (direct)
+          group: observability
+          url: http://kube-prometheus-stack-alertmanager.observability.svc.cluster.local:9093/-/healthy
+          interval: 1m
+          conditions: ["[STATUS] == 200"]
+          alerts: [{ type: ntfy }]
+        - name: zigbee2mqtt (direct)
+          group: home
+          url: http://zigbee2mqtt.home-automation.svc.cluster.local:8080/
+          interval: 1m
+          conditions: ["[STATUS] == 200"]
           alerts: [{ type: ntfy }]
