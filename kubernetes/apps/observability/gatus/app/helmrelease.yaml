@@ -474,12 +474,13 @@ spec:
           alerts: [{ type: ntfy }]
         - name: sabnzbd (direct)
           group: media
-          # SABnzbd rejects requests whose Host header is not one of its
-          # configured hostnames, so a direct Service call answers 403 rather
-          # than 200 and it has no unauthenticated health path. That is still
-          # a liveness signal — a 403 can only come from SABnzbd itself,
-          # whereas a stopped app yields no status code at all. The range
-          # accepts any client-level answer and fails on 5xx or no response.
+          # SABnzbd host-verifies: it answers 200 for the fully qualified
+          # Service name used here, but 403 for a shorter form of the same
+          # address. It also exposes no unauthenticated health path, so there
+          # is nothing more specific to call. The range is deliberately loose
+          # rather than pinned to 200 because either answer proves SABnzbd
+          # itself replied — only a stopped app yields no status code at all —
+          # and it should not start alerting if host verification changes.
           url: http://sabnzbd.media.svc.cluster.local:8080/
           interval: 1m
           conditions: ["[STATUS] > 0", "[STATUS] < 500"]
