@@ -1,0 +1,27 @@
+---
+# A Discord bot that sims World of Warcraft characters. It only makes outbound
+# connections, to Discord and Blizzard, so it has no Service and no route.
+#
+# The chart reads its environment from the Secret `tumble-bot` and its image
+# pull login from the Secret `ghcr`, both created in externalsecret.yaml.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: tumble-bot
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: tumble-bot
+  interval: 1h
+  values:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        # A sim uses every core it is given, and anyone on the Discord server
+        # can start one, so this keeps the rest of the node's cores free. The
+        # bot stops a sim after 60 seconds, so a much lower limit makes sims
+        # fail rather than just run slower.
+        cpu: "4"
+        memory: 1Gi

@@ -129,6 +129,7 @@ an app gets is a one-line `parentRefs` choice plus, where needed, one
 | `home-automation`    | Home Assistant, Zigbee2MQTT, Mosquitto, wyoming-whisper/wyoming-piper (Assist voice pipeline)                                                                                              |
 | `network-management` | Omada SDN controller                                                                                                                                                                       |
 | `observability`      | kube-prometheus-stack (Prometheus/Grafana/Alertmanager), Loki + Alloy, Gatus, Headlamp, an Alertmanager→ntfy bridge                                                                        |
+| `tumble-bot`         | A Discord bot that sims World of Warcraft characters                                                                                                                                       |
 | `flux-system`        | flux-operator, flux-instance and the four GitOps Toolkit controllers                                                                                                                       |
 
 Jellyfin, SABnzbd and qBittorrent are the only apps left on SQLite (local
