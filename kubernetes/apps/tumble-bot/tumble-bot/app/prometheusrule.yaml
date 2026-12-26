@@ -1,0 +1,31 @@
+---
+# The bot listens on no port, so there is nothing for Gatus to probe. Its
+# Deployment's availability is watched through kube-state-metrics instead, and
+# alerts take the same Alertmanager path as everything else.
+#
+# This catches a bot that is not running: it exits when its Discord token is
+# rejected or missing. It does not catch one that runs but has lost its
+# connection to Discord.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: tumble-bot
+spec:
+  groups:
+    - name: tumble-bot
+      rules:
+        - alert: TumbleBotDown
+          # absent() covers the Deployment not existing at all, where the
+          # comparison alone would return nothing and stay silent.
+          expr: >-
+            kube_deployment_status_replicas_available{namespace="tumble-bot", deployment="tumble-bot"} == 0
+            or absent(kube_deployment_status_replicas_available{namespace="tumble-bot", deployment="tumble-bot"})
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: The Discord bot is not running
+            description: >-
+              tumble-bot has had no available pod for 10 minutes, so its Discord
+              commands do not answer. Check the pod's log and the HelmRelease in
+              the tumble-bot namespace.
