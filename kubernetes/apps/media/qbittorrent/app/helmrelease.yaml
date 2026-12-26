@@ -45,7 +45,7 @@ spec:
             dependsOn: app
             image:
               repository: docker.io/qmcgaw/gluetun
-              tag: v3.41.3
+              tag: v3.41.4
             env:
               # Native mode (vs. `custom` with one pinned endpoint) makes
               # gluetun pick a new server from SERVER_COUNTRIES on every
